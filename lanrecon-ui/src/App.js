@@ -74,7 +74,7 @@ function App() {
 
   return (
     <div className="bg-dark-900 text-slate-300 font-sans p-6 flex flex-col h-screen overflow-hidden antialiased">
-      {/* Header */}
+      {}
       <header className="flex items-center justify-between mb-6 pb-5 border-b border-dark-600/50">
         <div className="flex items-center gap-5">
           <div className="relative">
@@ -116,10 +116,10 @@ function App() {
         </div>
       </header>
 
-      {/* Main Layout Grid */}
+      {}
       <main className="flex-1 grid grid-cols-12 gap-6 min-h-0">
         
-        {/* Device Grid */}
+        {}
         <div className="col-span-8 lg:col-span-9 overflow-y-auto pr-2 pb-4 scroll-smooth">
           {devices.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-slate-500 gap-5 opacity-40">
@@ -136,7 +136,7 @@ function App() {
           )}
         </div>
 
-        {/* Live Event Stream & Controls */}
+        {}
         <div className="col-span-4 lg:col-span-3 min-h-0 pb-4 h-full flex flex-col gap-6">
           <MitmPanel 
              devices={devices} 

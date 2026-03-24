@@ -45,7 +45,7 @@ public class Main {
     private static final Map<String, String>     ipToVendor = new ConcurrentHashMap<>();
     private static final DateTimeFormatter       TIME_FMT   = DateTimeFormatter.ofPattern("HH:mm:ss");
 
-    // ── Single DeviceInfo class — no duplicates ───────────────────────────────
+    
     static class DeviceInfo {
         String ip           = "unknown";
         int    packetCount  = 0;
@@ -56,12 +56,12 @@ public class Main {
         List<String> tcpConnections  = new ArrayList<>();
     }
 
-    // ══════════════════════════════════════════════════════════════════════════
-    // ENTRY POINT
-    // ══════════════════════════════════════════════════════════════════════════
+    
+    
+    
 
     private static void emitEvent(String type, String srcIp, String mac, String detail) {
-    // Output one JSON line per event — Node.js reads these from stdout
+    
     String vendor = ipToVendor.getOrDefault(srcIp, lookupVendor(mac));
     String os     = "";
     DeviceInfo d  = devices.get(mac);
@@ -70,7 +70,7 @@ public class Main {
     System.out.printf("{\"type\":\"%s\",\"ip\":\"%s\",\"mac\":\"%s\"," +
         "\"vendor\":\"%s\",\"os\":\"%s\",\"detail\":\"%s\",\"ts\":%d}%n",
         type, srcIp, mac, vendor, os, detail, System.currentTimeMillis());
-    System.out.flush(); // critical — Node.js reads line by line
+    System.out.flush(); 
 }
     public static void main(String[] args) throws Exception {
         System.out.println("╔══════════════════════════════════════════════════════╗");
@@ -100,9 +100,9 @@ public class Main {
         }
     }
 
-    // ══════════════════════════════════════════════════════════════════════════
-    // MODE 1 — DNS SPY + OS FINGERPRINT
-    // ══════════════════════════════════════════════════════════════════════════
+    
+    
+    
     private static MitMEngine mitmEngine;
 
     private static void startCommandListener() {
@@ -178,7 +178,7 @@ public class Main {
         handle.loop(-1, (PacketListener) Main::processPacket);
     }
 
-    // ── Packet processor ──────────────────────────────────────────────────────
+    
 private static void processPacket(Packet packet) {
     byte[] raw = packet.getRawData();
     if (raw.length < 14) return;
@@ -203,12 +203,12 @@ private static void processPacket(Packet packet) {
         int ipProtocol  = raw[23] & 0xFF;
         int tStart      = 14 + ipHeaderLen;
 
-        // UDP
+        
         if (ipProtocol == 17 && raw.length >= tStart + 8) {
             int srcPort = ((raw[tStart]   & 0xFF) << 8) | (raw[tStart+1] & 0xFF);
             int dstPort = ((raw[tStart+2] & 0xFF) << 8) | (raw[tStart+3] & 0xFF);
 
-            // DNS
+            
             if (dstPort == 53 && raw.length > tStart + 20) {
                 String domain = parseDnsQuery(raw, tStart + 8);
                 if (domain != null && isInterestingDomain(domain)) {
@@ -217,13 +217,13 @@ private static void processPacket(Packet packet) {
                 }
             }
 
-            // DHCP
+            
             if (srcPort == 68 && dstPort == 67 && device.packetCount <= 3) {
                 emitEvent("dhcp", srcIp, srcMac, "new device joining");
             }
         }
 
-        // TCP
+        
         if (ipProtocol == 6 && raw.length >= tStart + 16) {
             int dstPort = ((raw[tStart+2] & 0xFF) << 8) | (raw[tStart+3] & 0xFF);
             int flags   = raw[tStart+13] & 0xFF;
@@ -232,7 +232,7 @@ private static void processPacket(Packet packet) {
             int ttl     = raw[22] & 0xFF;
             int window  = ((raw[tStart+14] & 0xFF) << 8) | (raw[tStart+15] & 0xFF);
 
-            // OS fingerprint — once per device
+            
             if (device.ttl == 0 && window > 0) {
                 device.ttl       = ttl;
                 device.tcpWindow = window;
@@ -240,7 +240,7 @@ private static void processPacket(Packet packet) {
                 emitEvent("osfp", srcIp, srcMac, device.osGuess);
             }
 
-            // New TCP connection from any device
+            
             if (syn && !ack) {
                 String service = portToService(dstPort);
                 if (!service.isEmpty()) {
@@ -251,7 +251,7 @@ private static void processPacket(Packet packet) {
         }
     }
 
-    // ARP
+    
     if (etherType == 0x0806 && raw.length >= 42) {
         int    op       = ((raw[20] & 0xFF) << 8) | (raw[21] & 0xFF);
         String senderIp = formatIp(raw, 28);
@@ -265,7 +265,7 @@ private static void processPacket(Packet packet) {
         }
     }
 }
-    // ── Summary ───────────────────────────────────────────────────────────────
+    
     private static void printDnsSummary() {
         System.out.println("\n" + "═".repeat(75));
         System.out.println("  CAPTURE SUMMARY");
@@ -281,7 +281,7 @@ private static void processPacket(Packet packet) {
         System.out.printf("  Total packets       : %d%n", totalPackets);
         System.out.printf("  Total DNS queries   : %d%n%n", totalDns);
 
-        // OS fingerprint results
+        
         System.out.println("  OS FINGERPRINTS SEEN:");
         System.out.println("  " + "─".repeat(71));
         Map<String, Long> osCounts = new HashMap<>();
@@ -293,7 +293,7 @@ private static void processPacket(Packet packet) {
             .forEach(e -> System.out.printf("  %-40s  %d device(s)%n",
                 e.getKey(), e.getValue()));
 
-        // DNS activity
+        
         System.out.println("\n  DEVICES WITH DNS ACTIVITY:");
         System.out.println("  " + "─".repeat(71));
         devices.entrySet().stream()
@@ -309,7 +309,7 @@ private static void processPacket(Packet packet) {
                     .forEach(q -> System.out.printf("    → %s%n", q));
             });
 
-        // YOUR TCP connections
+        
         DeviceInfo me = devices.values().stream()
             .filter(d -> d.ip.equals(MY_IP)).findFirst().orElse(null);
         if (me != null && !me.tcpConnections.isEmpty()) {
@@ -320,9 +320,9 @@ private static void processPacket(Packet packet) {
         }
     }
 
-    // ══════════════════════════════════════════════════════════════════════════
-    // MODE 2 — ARP SCANNER
-    // ══════════════════════════════════════════════════════════════════════════
+    
+    
+    
     private static void runArpScan() throws Exception {
         System.out.println("╔══════════════════════════════════════════════════════╗");
         System.out.println("║           LAN RECON — ARP Device Scanner             ║");
@@ -450,9 +450,9 @@ private static void processPacket(Packet packet) {
                 e.getKey(), e.getValue()));
     }
 
-    // ══════════════════════════════════════════════════════════════════════════
-    // DNS PARSER
-    // ══════════════════════════════════════════════════════════════════════════
+    
+    
+    
     private static String parseDnsQuery(byte[] raw, int dnsStart) {
         try {
             int pos = dnsStart + 12;
@@ -486,9 +486,9 @@ private static void processPacket(Packet packet) {
         return true;
     }
 
-    // ══════════════════════════════════════════════════════════════════════════
-    // OS FINGERPRINTING
-    // ══════════════════════════════════════════════════════════════════════════
+    
+    
+    
     private static String guessOs(int ttl, int window) {
         if (ttl >= 240) return "Network device (Cisco/router)";
         if (ttl >= 120) {
@@ -505,9 +505,9 @@ private static void processPacket(Packet packet) {
         return String.format("Linux/Unix (TTL=%d win=%d)", ttl, window);
     }
 
-    // ══════════════════════════════════════════════════════════════════════════
-    // VENDOR LOOKUP
-    // ══════════════════════════════════════════════════════════════════════════
+    
+    
+    
     private static String lookupVendor(String mac) {
         if (mac == null || mac.length() < 8) return "Unknown";
         String oui = mac.substring(0, 8).toUpperCase().replace("-", ":");
@@ -537,9 +537,9 @@ private static void processPacket(Packet packet) {
         return "Unknown";
     }
 
-    // ══════════════════════════════════════════════════════════════════════════
-    // HELPERS
-    // ══════════════════════════════════════════════════════════════════════════
+    
+    
+    
     private static String time() {
         return "[" + LocalTime.now().format(TIME_FMT) + "]";
     }

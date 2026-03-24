@@ -2,7 +2,7 @@ import React from 'react';
 import { Monitor, Smartphone, Globe, ShieldAlert, ShieldCheck, Activity } from 'lucide-react';
 
 export default function DeviceCard({ device }) {
-  // Threat score mapping (placeholder logic if not provided)
+  
   const score = device.threatScore || 0;
   const isDanger = score > 60;
   const isWarning = score > 30;
@@ -18,7 +18,7 @@ export default function DeviceCard({ device }) {
     scoreColor = 'text-neon-amber';
   }
 
-  // Guess icon
+  
   const osStr = (device.osGuess || '').toLowerCase();
   const isDesktop = osStr.includes('windows') || osStr.includes('mac') || osStr.includes('linux');
 

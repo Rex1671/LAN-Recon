@@ -5,12 +5,12 @@ const path = require('path');
 const PORT = 8080;
 const wss = new WebSocketServer({ port: PORT });
 
-// Store connected clients
+
 const clients = new Set();
 
-// Store device registry in memory
-const devices = new Map(); // ip -> device object
-const events  = [];        // last 200 events
+
+const devices = new Map(); 
+const events  = [];        
 
 console.log(`LAN Recon WebSocket server running on ws://localhost:${PORT}`);
 
@@ -18,7 +18,7 @@ wss.on('connection', (ws) => {
     clients.add(ws);
     console.log(`Client connected. Total: ${clients.size}`);
 
-    // Send current device state to new client
+    
     ws.send(JSON.stringify({
         type: 'init',
         devices: Array.from(devices.values()),
@@ -29,10 +29,10 @@ wss.on('connection', (ws) => {
         try {
             const cmd = JSON.parse(message.toString());
             if (cmd.type === 'mitm_cmd' && java && java.stdin) {
-                // Forward command to the Java Packet Sniffer via stdin
+                
                 java.stdin.write(JSON.stringify(cmd) + '\n');
                 
-                // Broadcast attack status to all UI dashboards
+                
                 broadcast({ 
                     type: 'mitm_status', 
                     active: cmd.action === 'start', 
@@ -53,7 +53,7 @@ wss.on('connection', (ws) => {
 function broadcast(data) {
     const msg = JSON.stringify(data);
     for (const client of clients) {
-        if (client.readyState === 1) { // OPEN
+        if (client.readyState === 1) { 
             client.send(msg);
         }
     }
@@ -98,8 +98,7 @@ function updateDevice(event) {
     devices.set(key, existing);
 }
 
-// ── Spawn Java process ────────────────────────────────────────────────────────
-// Path to your compiled Java project
+
 const JAVA_DIR = path.join(__dirname, '..', 'lanrecon');
 
 console.log('Starting Java packet capture...');
@@ -120,27 +119,27 @@ let buffer = '';
 java.stdout.on('data', (data) => {
     buffer += data.toString();
     const lines = buffer.split('\n');
-    buffer = lines.pop(); // keep incomplete line
+    buffer = lines.pop(); 
 
     for (const line of lines) {
         const trimmed = line.trim();
-        if (!trimmed.startsWith('{')) continue; // skip non-JSON
+        if (!trimmed.startsWith('{')) continue; 
 
         try {
             const event = JSON.parse(trimmed);
 
-            // Update device registry
+            
             updateDevice(event);
 
-            // Add to event log
+            
             events.push(event);
             if (events.length > 200) events.shift();
 
-            // Broadcast to all React clients
+            
             broadcast({ type: 'event', event, devices: Array.from(devices.values()) });
 
         } catch (e) {
-            // not valid JSON, skip
+            
         }
     }
 });
@@ -158,7 +157,7 @@ java.on('close', (code) => {
     console.log(`Java process exited with code ${code}`);
 });
 
-// ── Broadcast device summary every 2 seconds ─────────────────────────────────
+
 setInterval(() => {
     if (clients.size > 0) {
         broadcast({

@@ -25,16 +25,16 @@ public class ArpScanner {
 
     private static final int INTERFACE_INDEX = 4;
 
-    // YOUR machine details
+    
     private static final String MY_IP  = "10.190.36.31";
-    private static final String MY_MAC = "E6:37:23:BE:E1:0C"; // from earlier output
+    private static final String MY_MAC = "E6:37:23:BE:E1:0C"; 
 
-    // Scan this subnet — we'll do /24 around your IP first (faster)
-    private static final String SUBNET_BASE = "10.190.36."; // scan .1 to .254
+    
+    private static final String SUBNET_BASE = "10.190.36."; 
     private static final int    SUBNET_START = 1;
     private static final int    SUBNET_END   = 254;
 
-    // Results
+    
     private static final Map<String, String> ipToMac = new ConcurrentHashMap<>();
     private static final Map<String, String> ipToVendor = new ConcurrentHashMap<>();
 
@@ -53,29 +53,29 @@ public class ArpScanner {
         System.out.println("  My MAC    : " + MY_MAC + "\n");
         System.out.println("─".repeat(60));
 
-        // Open TWO handles — one for sending, one for listening
+        
         PcapHandle sendHandle = iface.openLive(65536,
             PcapNetworkInterface.PromiscuousMode.PROMISCUOUS, 10);
         PcapHandle recvHandle = iface.openLive(65536,
             PcapNetworkInterface.PromiscuousMode.PROMISCUOUS, 10);
 
-        // Only capture ARP replies
+        
         recvHandle.setFilter("arp", BpfProgram.BpfCompileMode.OPTIMIZE);
 
-        // Start listener thread BEFORE sending
+        
         Thread listener = new Thread(() -> listenForReplies(recvHandle));
         listener.setDaemon(true);
         listener.start();
 
-        // Send ARP requests to every IP in subnet
+        
         System.out.println("\n  Sending ARP requests...\n");
         sendArpRequests(sendHandle);
 
-        // Wait 3 seconds for replies to arrive
+        
         System.out.println("\n  Waiting for replies...");
         Thread.sleep(3000);
 
-        // Print results
+        
         printResults();
 
         sendHandle.close();
@@ -90,14 +90,14 @@ public class ArpScanner {
         for (int i = SUBNET_START; i <= SUBNET_END; i++) {
             String targetIp = SUBNET_BASE + i;
 
-            // Skip our own IP
+            
             if (targetIp.equals(MY_IP)) continue;
 
             Inet4Address dstIp = (Inet4Address) InetAddress.getByName(targetIp);
 
-            // Build ARP request packet
-            // Layer 1: Ethernet frame
-            // Layer 2: ARP payload
+            
+            
+            
             ArpPacket.Builder arpBuilder = new ArpPacket.Builder()
                 .hardwareType(ArpHardwareType.ETHERNET)
                 .protocolType(EtherType.IPV4)
@@ -119,7 +119,7 @@ public class ArpScanner {
             Packet packet = ethBuilder.build();
             handle.sendPacket(packet);
 
-            // Small delay to avoid flooding
+            
             if (i % 10 == 0) Thread.sleep(5);
         }
 
@@ -146,7 +146,7 @@ public class ArpScanner {
                 }
             });
         } catch (Exception e) {
-            // listener stopped
+            
         }
     }
 
@@ -155,7 +155,7 @@ public class ArpScanner {
         System.out.println("  SCAN RESULTS — " + ipToMac.size() + " devices found");
         System.out.println("═".repeat(60));
 
-        // Sort by last octet
+        
         ipToMac.entrySet().stream()
             .sorted(Comparator.comparingInt(e -> {
                 String[] parts = e.getKey().split("\\.");
@@ -168,7 +168,7 @@ public class ArpScanner {
                 System.out.printf("  %-16s  %-20s  %s%n", ip, mac, vendor);
             });
 
-        // Group by vendor
+        
         System.out.println("\n  DEVICES BY VENDOR:");
         System.out.println("  " + "─".repeat(56));
         Map<String, Long> vendorCount = new HashMap<>();
@@ -180,8 +180,8 @@ public class ArpScanner {
                 System.out.printf("  %-30s  %d device(s)%n", e.getKey(), e.getValue()));
     }
 
-    // OUI vendor lookup — first 3 bytes of MAC identify the manufacturer
-    // This covers the most common vendors
+    
+    
     private static String lookupVendor(String mac) {
         if (mac == null || mac.length() < 8) return "Unknown";
         String oui = mac.substring(0, 8).toUpperCase().replace("-", ":");
@@ -207,8 +207,8 @@ public class ArpScanner {
     }
 
     private static String guessFromMac(String mac) {
-        // Locally administered MAC (2nd bit of first byte set) = randomized
-        // Most modern phones use MAC randomization
+        
+        
         int firstByte = Integer.parseInt(mac.substring(0, 2), 16);
         if ((firstByte & 0x02) != 0) return "Phone/Laptop (randomized MAC)";
         return "Unknown";

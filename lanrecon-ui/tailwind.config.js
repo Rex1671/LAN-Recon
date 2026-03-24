@@ -1,4 +1,4 @@
-/** @type {import('tailwindcss').Config} */
+
 module.exports = {
   content: [
     "./src/**/*.{js,jsx,ts,tsx}",
@@ -8,10 +8,10 @@ module.exports = {
     extend: {
       colors: {
         dark: {
-          900: '#0B0F19', // Deep dark
-          800: '#111827', // Slate
-          700: '#1F2937', // Lighter slate
-          600: '#374151', // Border color
+          900: '#0B0F19', 
+          800: '#111827', 
+          700: '#1F2937', 
+          600: '#374151', 
         },
         neon: {
           cyan: '#06b6d4',
